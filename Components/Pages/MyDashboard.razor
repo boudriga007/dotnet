@@ -1,0 +1,116 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@using DashboardData.Models       
+@using DashboardData.Services
+@inject ISensorService SensorService  
+@inject NavigationManager NavManager  
+
+<PageTitle>Mon Dashboard Data</PageTitle>
+
+<h1>Tableau de Bord</h1>
+
+<div class="alert alert-info">
+    Bienvenue sur l'interface de pilotage.
+    Nous sommes le :
+    <strong>@DateTime.Now.ToString("dd MMMM yyyy")</strong>
+</div>
+
+@if (_isLoading)
+{
+    <div class="text-center p-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Chargement...</span>
+        </div>
+        <p class="mt-2"><em>Chargement des données capteurs...</em></p>
+    </div>
+}
+else
+{
+    <button class="btn btn-primary mb-3" @onclick="RefreshSystem">
+        <span class="bi bi-arrow-repeat"></span>
+        Actualiser le statut
+    </button>
+
+    <button class="btn btn-success mb-3 ms-2" @onclick="NavigateToAddSensor">
+        <span class="bi bi-plus-circle"></span>
+        Ajouter un capteur
+    </button>
+
+    <p>
+        Status du système :
+        @if (IsSystemOK)
+        {
+            <span class="badge bg-success">Opérationnel</span>
+        }
+        else
+        {
+            <span class="badge bg-danger">Erreur Critique</span>
+        }
+    </p>
+
+    <div class="card card-body mb-3">
+        <strong>Logs :</strong> @LastLog
+    </div>
+
+    <h3>Capteurs</h3>
+    
+    <p><strong>@_sensors.Count capteurs</strong> trouvés</p>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Valeur</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var sensor in _sensors)  @* ← Note: _sensors, pas Sensors *@
+            {
+                <tr>
+                    <td>@sensor.Name</td>
+                    <td>@sensor.Value</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<SensorData> _sensors = new();
+    private bool _isLoading = true;  @* ← ACTIVITÉ 5: État de chargement *@
+
+    private bool IsSystemOK { get; set; } = true;
+    private string LastLog { get; set; } = "Système initialisé.";
+    private Random _random = new();
+        private void NavigateToAddSensor()
+    {
+        NavManager.NavigateTo("/add-sensor");
+    }
+
+
+    protected override async Task OnInitializedAsync()  @* ← async Task *@
+    {
+        try
+        {
+            LastLog = "Chargement des capteurs...";
+            _sensors = await SensorService.GetSensorsAsync();  @* ← await *@
+            LastLog = $"{_sensors.Count} capteurs chargés avec succès.";
+        }
+        catch (Exception ex)
+        {
+            LastLog = $"Erreur de chargement : {ex.Message}";
+            IsSystemOK = false;
+        }
+        finally
+        {
+            _isLoading = false;  @* ← Fin du chargement *@
+        }
+    }
+
+    private void RefreshSystem()
+    {
+        var val = _random.Next(1, 100);
+        IsSystemOK = val > 20;
+        LastLog = $"Actualisation du {DateTime.Now:T} - Valeur: {val}";
+    }
+}

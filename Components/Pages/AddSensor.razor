@@ -1,0 +1,66 @@
+@page "/add-sensor"
+@rendermode InteractiveServer
+@using DashboardData.Models
+@using DashboardData.Services
+@inject ISensorService SensorService
+@inject NavigationManager NavManager
+
+<PageTitle>Ajouter un capteur</PageTitle>
+
+<h1>Ajouter un nouveau capteur</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        @if (_isSubmitting)
+        {
+            <div class="alert alert-info">
+                <div class="spinner-border spinner-border-sm me-2" role="status">
+                    <span class="visually-hidden">Chargement...</span>
+                </div>
+                Ajout en cours...
+            </div>
+        }
+
+        <EditForm Model="@newSensor" OnValidSubmit="@HandleValidSubmit">
+            <div class="mb-3">
+                <label for="sensorName" class="form-label">Nom du capteur :</label>
+                <InputText id="sensorName" class="form-control" @bind-Value="newSensor.Name" />
+                <ValidationMessage For="@(() => newSensor.Name)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="sensorValue" class="form-label">Valeur :</label>
+                <InputNumber id="sensorValue" class="form-control" @bind-Value="newSensor.Value" />
+                <ValidationMessage For="@(() => newSensor.Value)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" disabled="@_isSubmitting">
+                <span class="bi bi-check-circle"></span> Ajouter
+            </button>
+            <button type="button" class="btn btn-secondary ms-2" @onclick="Cancel">
+                <span class="bi bi-x-circle"></span> Annuler
+            </button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private SensorData newSensor = new();
+    private bool _isSubmitting = false;
+
+    private async Task HandleValidSubmit()
+    {
+        _isSubmitting = true;
+        
+        await Task.Delay(500);
+        
+        SensorService.AddSensor(newSensor);
+        
+        NavManager.NavigateTo("/dashboard");
+    }
+
+    private void Cancel()
+    {
+        NavManager.NavigateTo("/dashboard");
+    }
+}
