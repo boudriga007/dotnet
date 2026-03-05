@@ -26,16 +26,58 @@
 }
 else
 {
-    <button class="btn btn-primary mb-3" @onclick="RefreshSystem">
-        <span class="bi bi-arrow-repeat"></span>
-        Actualiser le statut
-    </button>
+    <!-- EXERCICE 2 - Cartes KPI en haut -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Total Sondes</h5>
+                    <h2>@_totalSondes</h2>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Moyenne Globale</h5>
+                    <h2>@_moyenne.ToString("F1") °C</h2>  
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card text-white bg-danger">
+                <div class="card-body">
+                    <h5 class="card-title">Valeur Max</h5>
+                    <h2>@_max.ToString("F1") °C</h2>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <button class="btn btn-success mb-3 ms-2" @onclick="NavigateToAddSensor">
-        <span class="bi bi-plus-circle"></span>
-        Ajouter un capteur
-    </button>
+    <!-- Boutons d'action -->
+    <div class="mb-3">
+        <button class="btn btn-primary" @onclick="RefreshSystem">
+            <span class="bi bi-arrow-repeat"></span>
+            Actualiser le statut
+        </button>
 
+        <button class="btn btn-success ms-2" @onclick="NavigateToAddSensor">
+            <span class="bi bi-plus-circle"></span>
+            Ajouter un capteur
+        </button>
+
+        <!-- ACTIVITÉ 4 - Boutons de filtre -->
+        <button class="btn btn-secondary ms-2" @onclick="LoadAll">
+            Toutes les sondes
+        </button>
+        <button class="btn btn-danger ms-2" @onclick="() => LoadCritical(30.0)">
+            Alertes (> 30.0)
+        </button>
+    </div>
+
+    <!-- Statut système -->
     <p>
         Status du système :
         @if (IsSystemOK)
@@ -48,26 +90,30 @@ else
         }
     </p>
 
+    <!-- Logs -->
     <div class="card card-body mb-3">
         <strong>Logs :</strong> @LastLog
     </div>
 
     <h3>Capteurs</h3>
     
-    <p><strong>@_sensors.Count capteurs</strong> trouvés</p>
+    <p><strong>@_sensors.Count capteurs</strong> affichés</p>
 
+    <!-- ACTIVITÉ 4 - Tableau avec colonne Lieu -->
     <table class="table table-striped">
         <thead>
             <tr>
                 <th>Nom</th>
+                <th>Lieu</th>
                 <th>Valeur</th>
             </tr>
         </thead>
         <tbody>
-            @foreach (var sensor in _sensors)  @* ← Note: _sensors, pas Sensors *@
+            @foreach (var sensor in _sensors)
             {
                 <tr>
                     <td>@sensor.Name</td>
+                    <td>@(sensor.Location?.Name ?? "Non défini")</td>
                     <td>@sensor.Value</td>
                 </tr>
             }
@@ -77,24 +123,51 @@ else
 
 @code {
     private List<SensorData> _sensors = new();
-    private bool _isLoading = true;  @* ← ACTIVITÉ 5: État de chargement *@
-
+    
+    private int _totalSondes;
+    private double _moyenne;
+    private double _max;
+    
+    private bool _isLoading = true;
     private bool IsSystemOK { get; set; } = true;
     private string LastLog { get; set; } = "Système initialisé.";
     private Random _random = new();
-        private void NavigateToAddSensor()
+
+    private void NavigateToAddSensor()
     {
         NavManager.NavigateTo("/add-sensor");
     }
 
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAll();
+        await LoadKpiData(); 
+    }
 
-    protected override async Task OnInitializedAsync()  @* ← async Task *@
+    private async Task LoadKpiData()
     {
         try
         {
-            LastLog = "Chargement des capteurs...";
-            _sensors = await SensorService.GetSensorsAsync();  @* ← await *@
+            _totalSondes = await SensorService.GetTotalCountAsync();
+            _moyenne = await SensorService.GetAverageValueAsync();
+            _max = await SensorService.GetMaxValueAsync();
+        }
+        catch (Exception ex)
+        {
+            LastLog = $"Erreur chargement KPI : {ex.Message}";
+        }
+    }
+
+    private async Task LoadAll()
+    {
+        try
+        {
+            _isLoading = true;
+            LastLog = "Chargement de tous les capteurs...";
+            _sensors = await SensorService.GetSensorsAsync();
+            await LoadKpiData(); 
             LastLog = $"{_sensors.Count} capteurs chargés avec succès.";
+            IsSystemOK = true;
         }
         catch (Exception ex)
         {
@@ -103,7 +176,29 @@ else
         }
         finally
         {
-            _isLoading = false;  @* ← Fin du chargement *@
+            _isLoading = false;
+        }
+    }
+
+    private async Task LoadCritical(double threshold)
+    {
+        try
+        {
+            _isLoading = true;
+            LastLog = $"Chargement des capteurs critiques (>{threshold})...";
+            _sensors = await SensorService.GetCriticalSensorsAsync(threshold);
+            await LoadKpiData();  
+            LastLog = $"{_sensors.Count} capteurs critiques trouvés.";
+            IsSystemOK = true;
+        }
+        catch (Exception ex)
+        {
+            LastLog = $"Erreur de chargement : {ex.Message}";
+            IsSystemOK = false;
+        }
+        finally
+        {
+            _isLoading = false;
         }
     }
 

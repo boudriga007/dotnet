@@ -200,3 +200,4 @@
 /home/ahmedboudriga/dotnet2/DashboardData/obj/Debug/net10.0/compressed/cplyezlb1q-{0}-ax6tuj8tun-ax6tuj8tun.gz
 /home/ahmedboudriga/dotnet2/DashboardData/obj/Debug/net10.0/compressed/6436banu00-{0}-zr4b1gdhaw-zr4b1gdhaw.gz
 /home/ahmedboudriga/dotnet2/DashboardData/obj/Debug/net10.0/Dashboar.83D8E715.Up2Date
+/home/ahmedboudriga/dotnet2/DashboardData/obj/Debug/net10.0/DashboardData.sourcelink.json
