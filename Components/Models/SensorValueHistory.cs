@@ -6,11 +6,11 @@ public class SensorValueHistory
 {
     public int Id { get; set; }
     
-    [Required]
-    public double Value { get; set; }
+    public double MeasuredValue { get; set; }
     
-    public DateTime Timestamp { get; set; } = DateTime.Now;
+    public DateTime Date { get; set; }
     
     public int SensorDataId { get; set; }
-    public SensorData SensorData { get; set; } = null!;
+    
+    public SensorData Sensor { get; set; } = null!;
 }

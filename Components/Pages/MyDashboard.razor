@@ -26,7 +26,7 @@
 }
 else
 {
-    <!-- EXERCICE 2 - Cartes KPI en haut -->
+    <!-- Cartes KPI -->
     <div class="row mb-4">
         <div class="col-md-4">
             <div class="card text-white bg-primary">
@@ -68,7 +68,6 @@ else
             Ajouter un capteur
         </button>
 
-        <!-- ACTIVITÉ 4 - Boutons de filtre -->
         <button class="btn btn-secondary ms-2" @onclick="LoadAll">
             Toutes les sondes
         </button>
@@ -99,13 +98,14 @@ else
     
     <p><strong>@_sensors.Count capteurs</strong> affichés</p>
 
-    <!-- ACTIVITÉ 4 - Tableau avec colonne Lieu -->
+    <!-- Tableau avec colonne Actions -->
     <table class="table table-striped">
         <thead>
             <tr>
                 <th>Nom</th>
                 <th>Lieu</th>
                 <th>Valeur</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -115,6 +115,10 @@ else
                     <td>@sensor.Name</td>
                     <td>@(sensor.Location?.Name ?? "Non défini")</td>
                     <td>@sensor.Value</td>
+                    <td>
+                        <a href="/edit-sensor/@sensor.Id" class="btn btn-sm btn-outline-primary">Éditer</a>
+                        <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => DeleteSensor(sensor.Id)">Supprimer</button>
+                    </td>
                 </tr>
             }
         </tbody>
@@ -135,7 +139,7 @@ else
 
     private void NavigateToAddSensor()
     {
-        NavManager.NavigateTo("/add-sensor");
+        NavManager.NavigateTo("/edit-sensor");
     }
 
     protected override async Task OnInitializedAsync()
@@ -207,5 +211,20 @@ else
         var val = _random.Next(1, 100);
         IsSystemOK = val > 20;
         LastLog = $"Actualisation du {DateTime.Now:T} - Valeur: {val}";
+    }
+
+    // ✅ Méthode DeleteSensor ajoutée
+    private async Task DeleteSensor(int id)
+    {
+        try
+        {
+            await SensorService.DeleteSensorAsync(id);
+            LastLog = $"Capteur {id} supprimé avec succès.";
+            await LoadAll();
+        }
+        catch (Exception ex)
+        {
+            LastLog = $"Erreur lors de la suppression : {ex.Message}";
+        }
     }
 }

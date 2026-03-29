@@ -1,6 +1,6 @@
 using DashboardData.Models;
-using DashboardData.Data;           // Pour accéder à AppDbContext
-using Microsoft.EntityFrameworkCore; // Pour les méthodes Async d'EF Core
+using DashboardData.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace DashboardData.Services;
 
@@ -8,40 +8,25 @@ public class SensorService : ISensorService
 {
     private readonly AppDbContext _context;
 
-    // ACTIVITÉ 1 - Injection du DbContext dans le constructeur
     public SensorService(AppDbContext context)
     {
         _context = context;
     }
 
-    // ACTIVITÉ 2 - Méthode ASYNC avec Include() pour la jointure
     public async Task<List<SensorData>> GetSensorsAsync()
     {
-        // Récupère tous les capteurs avec leur localisation associée
-        // EF Core traduit Include par un JOIN SQL vers la table Location
         return await _context.Sensors
-            .Include(s => s.Location)  // Jointure avec la table Location
-            .ToListAsync();             // Exécution de la requête SQL
+            .Include(s => s.Location)
+            .ToListAsync();
     }
 
-    // ACTIVITÉ 2 - Méthode d'ajout asynchrone
-    public async Task AddSensorAsync(SensorData sensor)
-    {
-        // 1. Ajout en mémoire tracker EF
-        _context.Sensors.Add(sensor);
-        
-        // 2. Sauvegarde en base (génère le INSERT INTO SQL)
-        await _context.SaveChangesAsync();
-    }
-
-    // ACTIVITÉ 3 - Filtrage LINQ directement en base de données
     public async Task<List<SensorData>> GetCriticalSensorsAsync(double threshold)
     {
         return await _context.Sensors
             .Include(s => s.Location)
-            .Where(s => s.Value > threshold)        // Traduit en : WHERE Value > @threshold
-            .OrderByDescending(s => s.Value)        // Traduit en : ORDER BY Value DESC
-            .ToListAsync();                          // Déclenche l'exécution SQL
+            .Where(s => s.Value > threshold)
+            .OrderByDescending(s => s.Value)
+            .ToListAsync();
     }
 
     public async Task<int> GetTotalCountAsync()
@@ -51,22 +36,86 @@ public class SensorService : ISensorService
 
     public async Task<double> GetAverageValueAsync()
     {
-        if (!await _context.Sensors.AnyAsync())
-            return 0; 
+        if (!await _context.Sensors.AnyAsync()) return 0;
         return await _context.Sensors.AverageAsync(s => s.Value);
     }
 
     public async Task<double> GetMaxValueAsync()
     {
-        if (!await _context.Sensors.AnyAsync())
-            return 0; 
+        if (!await _context.Sensors.AnyAsync()) return 0;
         return await _context.Sensors.MaxAsync(s => s.Value);
     }
 
-    // Méthodes synchrones (conservées pour compatibilité - optionnelles)
-    public List<SensorData> GetSensors() 
+    // ✅ TP7 - Activité 1 : Récupérer tous les lieux
+    public async Task<List<Location>> GetLocationsAsync()
     {
-        // Version synchrone déconseillée - à éviter avec une vraie DB
+        return await _context.Locations.ToListAsync();
+    }
+
+    // ✅ TP7 - Activité 1 : Récupérer un capteur par son Id
+    public async Task<SensorData?> GetSensorByIdAsync(int id)
+    {
+        return await _context.Sensors
+            .Include(s => s.Location)
+            .FirstOrDefaultAsync(s => s.Id == id);
+    }
+
+    // ✅ TP7 - Activité 1 : Ajouter un capteur (avec historique)
+    public async Task AddSensorAsync(SensorData sensor)
+    {
+        sensor.LastUpdate = DateTime.Now;
+        
+        // Vérifier que Values n'est pas null avant d'ajouter
+        if (sensor.Values == null)
+        {
+            sensor.Values = new List<SensorValueHistory>();
+        }
+        
+        sensor.Values.Add(new SensorValueHistory 
+        {
+            MeasuredValue = sensor.Value,
+            Date = DateTime.Now
+        });
+        
+        _context.Sensors.Add(sensor);
+        await _context.SaveChangesAsync();
+    }
+
+    // ✅ TP7 - Activité 1 : Modifier un capteur (avec historique)
+    public async Task UpdateSensorAsync(SensorData sensor)
+    {
+        sensor.LastUpdate = DateTime.Now;
+        
+        // Vérifier que Values n'est pas null avant d'ajouter
+        if (sensor.Values == null)
+        {
+            sensor.Values = new List<SensorValueHistory>();
+        }
+        
+        sensor.Values.Add(new SensorValueHistory 
+        {
+            MeasuredValue = sensor.Value,
+            Date = DateTime.Now
+        });
+        
+        _context.Sensors.Update(sensor);
+        await _context.SaveChangesAsync();
+    }
+
+    // ✅ TP7 - Activité 1 : Supprimer un capteur
+    public async Task DeleteSensorAsync(int id)
+    {
+        var sensor = await _context.Sensors.FindAsync(id);
+        if (sensor != null)
+        {
+            _context.Sensors.Remove(sensor);
+            await _context.SaveChangesAsync();
+        }
+    }
+
+    // Méthodes synchrones (conservées pour compatibilité)
+    public List<SensorData> GetSensors()
+    {
         return _context.Sensors
             .Include(s => s.Location)
             .ToList();
@@ -75,6 +124,6 @@ public class SensorService : ISensorService
     public void AddSensor(SensorData sensor)
     {
         _context.Sensors.Add(sensor);
-        _context.SaveChanges(); // Version synchrone
+        _context.SaveChanges();
     }
 }

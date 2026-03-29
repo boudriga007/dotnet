@@ -12,7 +12,10 @@ public interface ISensorService
     Task<int> GetTotalCountAsync();          
     Task<double> GetAverageValueAsync();       
     Task<double> GetMaxValueAsync();          
-    
+    Task<List<Location>> GetLocationsAsync();
+    Task<SensorData?> GetSensorByIdAsync(int id);
+    Task UpdateSensorAsync(SensorData sensor);
+    Task DeleteSensorAsync(int id);
     List<SensorData> GetSensors();
     void AddSensor(SensorData sensor);
 }

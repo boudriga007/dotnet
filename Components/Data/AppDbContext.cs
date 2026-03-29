@@ -18,10 +18,10 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.Entity<SensorValueHistory>()
-            .HasOne(h => h.SensorData)
+            modelBuilder.Entity<SensorValueHistory>()
+            .HasOne(sh => sh.Sensor)      // ← "Sensor" correspond à la propriété dans SensorValueHistory
             .WithMany(s => s.Values)
-            .HasForeignKey(h => h.SensorDataId)
+            .HasForeignKey(sh => sh.SensorDataId)
             .OnDelete(DeleteBehavior.Cascade); 
     }
 }

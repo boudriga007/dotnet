@@ -129,10 +129,11 @@ using (var scope = app.Services.CreateScope())
                 
                 var dateHistorique = DateTime.Now.AddHours(-i * 6);
                 
+                // ✅ CORRECTION : Utiliser MeasuredValue et Date au lieu de Value et Timestamp
                 var historique = new SensorValueHistory
                 {
-                    Value = Math.Round(historiqueValue, 2),
-                    Timestamp = dateHistorique,
+                    MeasuredValue = Math.Round(historiqueValue, 2),
+                    Date = dateHistorique,
                     SensorDataId = capteur.Id
                 };
                 
